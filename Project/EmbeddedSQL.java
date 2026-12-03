@@ -1,0 +1,404 @@
+/*
+ * Template JAVA User Interface
+ * =============================
+ *
+ * Database Management Systems
+ * Department of Computer Science &amp; Engineering
+ * University of California - Riverside
+ *
+ * Target DBMS: 'Postgres'
+ *
+ */
+
+
+import java.sql.DriverManager;
+import java.sql.Connection;
+import java.sql.Statement;
+import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
+import java.sql.SQLException;
+import java.io.File;
+import java.io.FileReader;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+
+/**
+ * This class defines a simple embedded SQL utility class that is designed to
+ * work with PostgreSQL JDBC drivers.
+ *
+ */
+public class EmbeddedSQL {
+
+   // reference to physical database connection.
+   private Connection _connection = null;
+
+   // handling the keyboard inputs through a BufferedReader
+   // This variable can be global for convenience.
+   static BufferedReader in = new BufferedReader(
+                                new InputStreamReader(System.in));
+
+   /**
+    * Creates a new instance of EmbeddedSQL
+    *
+    * @param hostname the MySQL or PostgreSQL server hostname
+    * @param database the name of the database
+    * @param username the user name used to login to the database
+    * @param password the user login password
+    * @throws java.sql.SQLException when failed to make a connection.
+    */
+   public EmbeddedSQL (String dbname, String dbport, String user, String passwd) throws SQLException {
+
+      System.out.print("Connecting to database...");
+      try{
+         // constructs the connection URL
+         String url = "jdbc:postgresql://localhost:" + dbport + "/" + dbname;
+         System.out.println ("Connection URL: " + url + "\n");
+
+         // obtain a physical connection
+         this._connection = DriverManager.getConnection(url, user, passwd);
+         System.out.println("Done");
+      }catch (Exception e){
+         System.err.println("Error - Unable to Connect to Database: " + e.getMessage() );
+         System.out.println("Make sure you started postgres on this machine");
+         System.exit(-1);
+      }//end catch
+   }//end EmbeddedSQL
+
+   /**
+    * Method to execute an update SQL statement.  Update SQL instructions
+    * includes CREATE, INSERT, UPDATE, DELETE, and DROP.
+    *
+    * @param sql the input SQL string
+    * @throws java.sql.SQLException when update failed
+    */
+   public void executeUpdate (String sql) throws SQLException {
+      // creates a statement object
+      Statement stmt = this._connection.createStatement ();
+
+      // issues the update instruction
+      stmt.executeUpdate (sql);
+
+      // close the instruction
+      stmt.close ();
+   }//end executeUpdate
+
+   /**
+    * Method to execute an input query SQL instruction (i.e. SELECT).  This
+    * method issues the query to the DBMS and outputs the results to
+    * standard out.
+    *
+    * @param query the input query string
+    * @return the number of rows returned
+    * @throws java.sql.SQLException when failed to execute the query
+    */
+   public int executeQuery (String query) throws SQLException {
+      // creates a statement object
+      Statement stmt = this._connection.createStatement ();
+
+      // issues the query instruction
+      ResultSet rs = stmt.executeQuery (query);
+
+      /*
+       ** obtains the metadata object for the returned result set.  The metadata
+       ** contains row and column info.
+       */
+      ResultSetMetaData rsmd = rs.getMetaData ();
+      int numCol = rsmd.getColumnCount ();
+      int rowCount = 0;
+
+      // iterates through the result set and output them to standard out.
+      boolean outputHeader = true;
+      while (rs.next()){
+	 if(outputHeader){
+	    for(int i = 1; i <= numCol; i++){
+		System.out.print(rsmd.getColumnName(i) + "\t");
+	    }
+	    System.out.println();
+	    outputHeader = false;
+	 }
+         for (int i=1; i<=numCol; ++i)
+            System.out.print (rs.getString (i) + "\t");
+         System.out.println ();
+         ++rowCount;
+      }//end while
+      stmt.close ();
+      return rowCount;
+   }//end executeQuery
+
+   /**
+    * Method to close the physical connection if it is open.
+    */
+   public void cleanup(){
+      try{
+         if (this._connection != null){
+            this._connection.close ();
+         }//end if
+      }catch (SQLException e){
+         // ignored.
+      }//end try
+   }//end cleanup
+
+   /**
+    * The main execution method
+    *
+    * @param args the command line arguments this inclues the <mysql|pgsql> <login file>
+    */
+   public static void main (String[] args) {
+      if (args.length != 3) {
+         System.err.println (
+            "Usage: " +
+            "java [-classpath <classpath>] " +
+            EmbeddedSQL.class.getName () +
+            " <dbname> <port> <user>");
+         return;
+      }//end if
+      
+      Greeting();
+      EmbeddedSQL esql = null;
+      try{
+         // use postgres JDBC driver.
+         Class.forName ("org.postgresql.Driver").newInstance ();
+         // instantiate the EmbeddedSQL object and creates a physical
+         // connection.
+         String dbname = args[0];
+         String dbport = args[1];
+         String user = args[2];
+         esql = new EmbeddedSQL (dbname, dbport, user, "");
+
+         boolean keepon = true;
+         while(keepon) {
+            // These are sample SQL statements
+            System.out.println("MAIN MENU");
+            System.out.println("---------");
+            System.out.println("1. query 1");
+            System.out.println("2. query 2");
+            System.out.println("3. query 3");
+            System.out.println("4. query 4");
+            System.out.println("5. query 5");
+            System.out.println("6. Insert");
+            System.out.println("7. Delete");
+            System.out.println("8. Update");
+            System.out.println("9. Search");
+            System.out.println("10. < EXIT");
+            
+            
+           
+           
+            switch (readChoice()){
+               case 0: break;
+               case 1: Query1(esql); break;
+               case 2: break;
+               case 3: break;
+               case 4: break;
+               case 5: break;
+               case 6: break;
+               case 7: Delete(esql); break;
+               case 8: break;
+               case 9: Search(esql); break;
+               case 10: keepon = false; break;
+               default : System.out.println("Unrecognized choice!"); break;
+            }//end switch
+         }//end while
+      }catch(Exception e) {
+         System.err.println (e.getMessage ());
+      }finally{
+         // make sure to cleanup the created table and close the connection.
+         try{
+            if(esql != null) {
+               System.out.print("Disconnecting from database...");
+               esql.cleanup ();
+               System.out.println("Done\n\nBye !");
+            }//end if
+         }catch (Exception e) {
+            // ignored.
+         }//end try
+      }//end try
+   }//end main
+   
+   public static void Greeting(){
+      System.out.println(
+         "\n\n*******************************************************\n" +
+         "              User Interface      	               \n" +
+         "*******************************************************\n");
+   }//end Greeting
+
+   /*
+    * Reads the users choice given from the keyboard
+    * @int
+    **/
+   public static int readChoice() {
+      int input;
+      // returns only if a correct value is given.
+      do {
+         System.out.print("Please make your choice: ");
+         try { // read the integer, parse it and break.
+            input = Integer.parseInt(in.readLine());
+            break;
+         }catch (Exception e) {
+            System.out.println("Your input is invalid!");
+            continue;
+         }//end try
+      }while (true);
+      return input;
+   }//end readChoice
+
+   /*
+   public static void QueryExample(EmbeddedSQL esql){
+      try{
+         String query = "SELECT * FROM Catalog WHERE cost < ";
+         System.out.print("\tEnter cost: $");
+         String input = in.readLine();
+         query += input;
+
+         int rowCount = esql.executeQuery(query);
+         System.out.println ("total row(s): " + rowCount);
+      }catch(Exception e){
+         System.err.println (e.getMessage());
+      }
+   }//end QueryExample
+   */
+   public static void Query1(EmbeddedSQL esql){
+      try{
+         String query = "SELECT ment.sid FROM Mentee ment, Member memb WHERE ment.SID = memb.SID AND memb.graduationYear > 2026 AND ment.menteeYear < 2026; ";
+
+         int rowCount = esql.executeQuery(query);
+         System.out.println ("total row(s): " + rowCount);
+      }catch(Exception e){
+         System.err.println (e.getMessage());
+      }
+   }//end Query1
+/*
+   public static void Query2(EmbeddedSQL esql){
+      try{
+         String query = "SELECT name, email, amountDonated FROM Donor ORDER BY amountDonated DESC LIMIT 1;";
+
+         int rowCount = esql.executeQuery(query);
+         System.out.println ("total row(s): " + rowCount);
+      }catch(Exception e){
+         System.err.println (e.getMessage());
+      }
+   }//end Query2
+
+   public static void Query3(EmbeddedSQL esql){
+      try{
+         String query = "SELECT s.sname, COUNT(c.pid) as itemCount FROM suppliers s JOIN catalog c ON c.sid = s.sid JOIN parts p ON p.pid = c.pid WHERE s.sid NOT IN ( SELECT c2.sid FROM catalog c2 JOIN parts p2 on p2.pid = c2.pid WHERE p2.color != 'Green') GROUP BY s.sid;";
+         int rowCount = esql.executeQuery(query);
+         System.out.println ("total row(s): " + rowCount);
+      }catch(Exception e){
+         System.err.println (e.getMessage());
+      }
+   }//end Query3
+   
+   SELECT d.name, d.amountDonated, a.SID, a.graduationYear FROM Donor d JOIN Alumni a ON a.SID = d.alumniSID GROUP BY a.graduationYear HAVING a.graduationYear < 2020;
+   public static void Query4(EmbeddedSQL esql){
+      try{
+         String query = "SELECT s.sname, MAX(c.cost) as maxPrice FROM suppliers s JOIN catalog c on s.sid = c.sid WHERE s.sid IN ( SELECT c2.sid FROM catalog c2 JOIN parts p ON c2.pid = p.pid WHERE p.color = 'Green' INTERSECT SELECT c3.sid FROM catalog c3 JOIN parts p2 ON c3.pid = p2.pid WHERE p2.color = 'Red') GROUP BY s.sid;";
+         int rowCount = esql.executeQuery(query);
+         System.out.println ("total row(s): " + rowCount);
+      }catch(Exception e){
+         System.err.println (e.getMessage());
+      }
+   }//end Query4
+
+   public static void Query5(EmbeddedSQL esql){
+      try{
+         String query = "SELECT DISTINCT(p.pname) FROM parts p JOIN catalog c ON p.pid = c.pid WHERE c.cost <";
+         System.out.print("\tEnter cost: $");
+         String input = in.readLine();
+         query += input;
+
+         int rowCount = esql.executeQuery(query);
+         System.out.println ("total row(s): " + rowCount);
+      }catch(Exception e){
+         System.err.println (e.getMessage());
+      }//end Query5
+   }
+   */
+   public static void Delete(EmbeddedSQL esql){
+      try{
+      System.out.println("Choose a table to delete from:\n" +
+         " 1. Member\n 2. Faculty Advisor\n 3. Alumni\n" +
+         " 4. Board Member\n 5. Mentor\n 6. Mentee\n" +
+         " 7. Donor\n 8. Project Team");
+      String table, column, prompt;
+      switch (readChoice()){
+         case 1: table = "Member";         column = "sid";       prompt = "SID"; break;
+         case 2: table = "FacultyAdvisor"; column = "pid";       prompt = "PID"; break;
+         case 3: table = "Alumni";         column = "formerSID"; prompt = "former SID"; break;
+         case 4: table = "boardMember";    column = "SID";       prompt = "SID"; break;
+         case 5: table = "Mentor";         column = "SID";       prompt = "SID"; break;
+         case 6: table = "Mentee";         column = "SID";       prompt = "SID"; break;
+         case 7: table = "Donor";          column = "email";     prompt = "email"; break;
+         case 8: table = "ProjectTeam";    column = "projID";    prompt = "project ID"; break;
+         default: System.out.println("Unrecognized choice!"); return;
+      }
+
+      System.out.print("What is their " + prompt + "? ");
+      String key = in.readLine().trim();
+      esql.executeUpdate("DELETE FROM " + table + " WHERE " + column + " = " + "'" + key + "'" + ";");
+      System.out.println("Deleted!");
+      }catch(Exception e) {
+         System.err.println (e.getMessage ());
+      }
+      
+   
+
+  
+   public static void Search(EmbeddedSQL esql){
+      try{
+      System.out.println("Choose a table to search through:\n" +
+         " 1. Member\n 2. Faculty Advisor\n 3. Alumni\n" +
+         " 4. Board Member\n 5. Mentor\n 6. Mentee\n" +
+         " 7. Donor\n 8. Project Team");
+      String table, column, prompt;
+      switch (readChoice()){
+         case 1: table = "Member";         column = "sid";       prompt = "SID"; break;
+         case 2: table = "FacultyAdvisor"; column = "pid";       prompt = "PID"; break;
+         case 3: table = "Alumni";         column = "formerSID"; prompt = "former SID"; break;
+         case 4: table = "boardMember";    column = "SID";       prompt = "SID"; break;
+         case 5: table = "Mentor";         column = "SID";       prompt = "SID"; break;
+         case 6: table = "Mentee";         column = "SID";       prompt = "SID"; break;
+         case 7: table = "Donor";          column = "email";     prompt = "email"; break;
+         case 8: table = "ProjectTeam";    column = "projID";    prompt = "project ID"; break;
+         default: System.out.println("Unrecognized choice!"); return;
+      }
+
+      System.out.print("What is their " + prompt + "? ");
+      String key = in.readLine().trim();
+      int rowCount = esql.executeQuery("SELECT * FROM " + table + " WHERE " + column + " = " + "'" + key + "'" + ";");
+      if (rowCount == 0){
+         System.out.println("Found nothing!");
+      }
+      else{
+         System.out.println("Found em! total rows: " + rowCount);
+      }
+      
+      }catch(Exception e) {
+         System.err.println (e.getMessage ());
+      }
+      
+   
+   }
+
+   public static void InsertMember(EmbeddedSQL esql){
+      try{
+      System.out.println("Give me their SID, student,"
+
+      System.out.print("What is their " + prompt + "? ");
+      String key = in.readLine().trim();
+      int rowCount = esql.executeQuery("SELECT * FROM " + table + " WHERE " + column + " = " + "'" + key + "'" + ";");
+      if (rowCount == 0){
+         System.out.println("Found nothing!");
+      }
+      else{
+         System.out.println("Found em! total rows: " + rowCount);
+      }
+      
+      }catch(Exception e) {
+         System.err.println (e.getMessage ());
+      }
+      
+   
+   }
+
+}//end EmbeddedSQL
