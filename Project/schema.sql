@@ -16,7 +16,7 @@ CREATE TABLE Member(
     graduationYear NUMERIC(4,0) NOT NULL CHECK (graduationYear BETWEEN 1954 AND 2030),
     major CHAR(30) NOT NULL,
     minor CHAR(30),
-    joinDate CHAR(30) NOT NULL
+    joinDate DATE NOT NULL
 );
 
 CREATE TABLE Alumni (

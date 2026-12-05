@@ -170,16 +170,21 @@ public class EmbeddedSQL {
             // These are sample SQL statements
             System.out.println("MAIN MENU");
             System.out.println("---------");
-            System.out.println("1. query 1");
-            System.out.println("2. query 2");
-            System.out.println("3. query 3");
-            System.out.println("4. query 4");
-            System.out.println("5. query 5");
-            System.out.println("6. Insert");
-            System.out.println("7. Delete");
-            System.out.println("8. Update");
-            System.out.println("9. Search");
-            System.out.println("10. < EXIT");
+            System.out.println("1. A query that asks for past mentees that have not graduated yet.");
+            System.out.println("2. A query that asks for alumni in the workforce.");
+            System.out.println("3. A query that asks for mentors who have been mentoring in 2020.");
+            System.out.println("4. A query that asks for past donors that have donated more than 1k in total.");
+            System.out.println("5. A query that asks for board members that are mentors.");
+            System.out.println("6. A query that asks for board members that joined the club before 2024.");
+            System.out.println("7. A query that lists the donors that have donated the most to the donors that have donated the least.");
+            System.out.println("8. A query that asks for mentors that have more than 3 mentees and mentees are strictly mentored in 2022.");
+            System.out.println("9. A query that asks for the total amount donated across all donors.");
+            System.out.println("10. A query that asks for students leads that are not a board member. ");
+            System.out.println("11. Insert");
+            System.out.println("12. Delete");
+            System.out.println("13. Update");
+            System.out.println("14. Search");
+            System.out.println("15. < EXIT");
             
             
            
@@ -187,15 +192,20 @@ public class EmbeddedSQL {
             switch (readChoice()){
                case 0: break;
                case 1: Query1(esql); break;
-               case 2: break;
-               case 3: break;
-               case 4: break;
-               case 5: break;
-               case 6: break;
-               case 7: Delete(esql); break;
-               case 8: break;
-               case 9: Search(esql); break;
-               case 10: keepon = false; break;
+               case 2: Query2(esql); break;
+               case 3: Query3(esql); break;
+               case 4: Query4(esql); break;
+               case 5: Query5(esql); break;
+               case 6: Query6(esql); break;
+               case 7: Query7(esql); break; 
+               case 8: Query8(esql); break; 
+               case 9: Query9(esql); break; 
+               case 10: Query10(esql); break; 
+               case 11: Query11(esql); break; 
+               case 12: Delete(esql); break;
+               case 12: Update(esql); break; 
+               case 14: Search(esql); break;
+               case 15: keepon = false; break;
                default : System.out.println("Unrecognized choice!"); break;
             }//end switch
          }//end while
@@ -259,7 +269,7 @@ public class EmbeddedSQL {
    */
    public static void Query1(EmbeddedSQL esql){
       try{
-         String query = "SELECT ment.sid FROM Mentee ment, Member memb WHERE ment.SID = memb.SID AND memb.graduationYear > 2026 AND ment.menteeYear < 2026; ";
+         String query = "SELECT ment.sid FROM Mentee ment, Member memb WHERE ment.SID = memb.SID AND memb.graduationYear > 2026 AND ment.menteeYear < 2026;";
 
          int rowCount = esql.executeQuery(query);
          System.out.println ("total row(s): " + rowCount);
@@ -340,7 +350,7 @@ public class EmbeddedSQL {
       }catch(Exception e) {
          System.err.println (e.getMessage ());
       }
-      
+   }   
    
 
   
@@ -382,7 +392,7 @@ public class EmbeddedSQL {
 
    public static void InsertMember(EmbeddedSQL esql){
       try{
-      System.out.println("Give me their SID, student,"
+      System.out.println("Give me their SID, student, graduation year, major, minor, join date, and email");
 
       System.out.print("What is their " + prompt + "? ");
       String key = in.readLine().trim();
@@ -397,8 +407,6 @@ public class EmbeddedSQL {
       }catch(Exception e) {
          System.err.println (e.getMessage ());
       }
-      
-   
    }
 
 }//end EmbeddedSQL
