@@ -24,7 +24,7 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
-
+import java.sql.PreparedStatement;
 /**
  * This class defines a simple embedded SQL utility class that is designed to
  * work with PostgreSQL JDBC drivers.
@@ -49,6 +49,9 @@ public class EmbeddedSQL {
     * @param password the user login password
     * @throws java.sql.SQLException when failed to make a connection.
     */
+   public Connection getConnection() {
+    return this._connection;
+   }
    public EmbeddedSQL (String dbname, String dbport, String user, String passwd) throws SQLException {
 
       System.out.print("Connecting to database...");
@@ -512,4 +515,92 @@ public class EmbeddedSQL {
       }
    }
 
-}//end EmbeddedSQL
+//used claude for help implementing prepared statements + w/ help checking 
+//current year and updating alum status
+   public static void UpdateMemberInfo(EmbeddedSQL esql){
+      try {
+         System.out.println("Please provide the SID of the member you wish to update.");
+         String sid = in.readLine().trim();
+         String checkSql = "SELECT 1 FROM Member WHERE SID = ?";
+         try (PreparedStatement check = esql.getConnection().prepareStatement(checkSql)) {
+            check.setString(1, sid);
+            try (ResultSet rs = check.executeQuery()) {
+                  if (!rs.next()) {
+                     System.out.println("I am sorry, this member does not exist!");
+                     return;
+                  }
+            }
+         }
+   
+         System.out.println("Please select which variable you wish to update.");
+         String column;
+         String prompt;
+         boolean isInt = false;
+
+         switch (readChoice()){
+            case 1: column = "name";                 prompt = "Name"; break;
+            case 2: column = "graduationYear";       prompt = "Graduation Year"; isInt = true; break;
+            case 3: column = "major";                prompt = "Major"; break;
+            case 4: column = "minor";                prompt = "Minor"; break;
+            default: System.out.println("Unrecognized choice!"); return;
+         }
+
+        System.out.print("What is their new " + prompt + "? ");
+        String newValue = in.readLine().trim();
+
+        String updateSql = "UPDATE Member SET " + column + " = ? WHERE SID = ?";
+        try (PreparedStatement update = esql.getConnection().prepareStatement(updateSql)) {
+            if (isInt) {
+                update.setInt(1, Integer.parseInt(newValue));
+            } else {
+                update.setString(1, newValue);
+            }
+            update.setString(2, sid);  
+
+            int rowsUpdated = update.executeUpdate();
+            System.out.println(rowsUpdated + " row(s) updated.");
+        }
+
+        // 3. If the member has graduated, add them to Alumni
+        int gradYear = 0;
+        String major = null, minor = null, name = null;
+
+        String selectSql = "SELECT name, graduationYear, major, minor FROM Member WHERE SID = ?";
+        try (PreparedStatement sel = esql.getConnection().prepareStatement(selectSql)) {
+            sel.setString(1, sid);   // setInt if SID is an INTEGER column
+            try (ResultSet rs = sel.executeQuery()) {
+                if (rs.next()) {
+                    name = rs.getString("name");
+                    gradYear = rs.getInt("graduationYear");
+                    major = rs.getString("major");
+                    minor = rs.getString("minor");
+                }
+            }
+        }
+
+        int currentYear = java.time.Year.now().getValue();
+
+        if (gradYear > 0 && gradYear < currentYear) {
+            String insertSql = "INSERT INTO Alumni (SID, name, graduationYear, major, minor) VALUES (?, ?, ?, ?, ?)";
+            try (PreparedStatement ins = esql.getConnection().prepareStatement(insertSql)) {
+                ins.setString(1, sid);
+                ins.setString(2, name);
+                ins.setInt(3, gradYear);
+                ins.setString(4, major);
+                ins.setString(5, minor);
+                ins.executeUpdate();
+                System.out.println("Member has graduated, so they were added to Alumni.");
+            }
+        }
+
+   } catch (NumberFormatException e) {
+        System.err.println("That value must be a number.");
+   } catch (Exception e) {
+        System.err.println(e.getMessage());
+   }
+}
+
+}
+
+
+
