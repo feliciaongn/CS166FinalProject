@@ -316,7 +316,7 @@ public class EmbeddedSQL {
 
    public static void Query3(EmbeddedSQL esql){
       try{
-         String query = "EXPLAIN ANALYZE SELECT m.sid FROM Mentor m WHERE m.mentorYear = 2020;";
+         String query = "SELECT m.sid FROM Mentor m WHERE m.mentorYear = 2020;";
          int rowCount = esql.executeQuery(query);
          System.out.println ("total row(s): " + rowCount);
       }catch(Exception e){
@@ -327,7 +327,7 @@ public class EmbeddedSQL {
    
    public static void Query4(EmbeddedSQL esql){
       try{
-         String query = " EXPLAIN ANALYZE SELECT d.email FROM Donor d WHERE d.amountDonated > 1000;";
+         String query = "SELECT d.email FROM Donor d WHERE d.amountDonated > 1000;";
          int rowCount = esql.executeQuery(query);
          System.out.println ("total row(s): " + rowCount);
       }catch(Exception e){
