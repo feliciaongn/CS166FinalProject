@@ -179,9 +179,11 @@ public class EmbeddedSQL {
             System.out.println("1. Queries");
             System.out.println("2. Insert");
             System.out.println("3. Delete");
-            System.out.println("4. Update");
+            System.out.println("4. Update Member Information");
             System.out.println("5. Search");
-            System.out.println("6. < EXIT");
+            System.out.println("6. Insert Advisor");
+            System.out.println("7. Create Project");
+            System.out.println("8. < EXIT");
             
             
            
@@ -191,9 +193,11 @@ public class EmbeddedSQL {
                case 1: QueryMenu(esql); break;   
                case 2: InsertMember(esql); break;
                case 3: Delete(esql); break; 
-               case 4: UpdateMemberInfo(esql); break; 
+               case 4: UpdateMemberInfo(esql); break;
                case 5: Search(esql); break;
-               case 6: keepon = false; break;
+               case 6: InsertAdvisor(esql); break;
+               case 7: CreateProjectTeam(esql); break;
+               case 8: keepon = false; break;
                default : System.out.println("Unrecognized choice!"); break;
             }//end switch
          }//end while
@@ -404,6 +408,7 @@ public class EmbeddedSQL {
          " 4. Board Member\n 5. Mentor\n 6. Mentee\n" +
          " 7. Donor\n 8. Project Team");
       String table, column, prompt;
+      boolean numeric = true;
       switch (readChoice()){
          case 1: table = "Member";         column = "sid";       prompt = "SID"; break;
          case 2: table = "FacultyAdvisor"; column = "pid";       prompt = "PID"; break;
@@ -411,18 +416,39 @@ public class EmbeddedSQL {
          case 4: table = "boardMember";    column = "SID";       prompt = "SID"; break;
          case 5: table = "Mentor";         column = "SID";       prompt = "SID"; break;
          case 6: table = "Mentee";         column = "SID";       prompt = "SID"; break;
-         case 7: table = "Donor";          column = "email";     prompt = "email"; break;
+         case 7: table = "Donor";          column = "email";     prompt = "email"; numeric = false; break;
          case 8: table = "ProjectTeam";    column = "projID";    prompt = "project ID"; break;
          default: System.out.println("Unrecognized choice!"); return;
       }
 
       System.out.print("What is their " + prompt + "? ");
       String key = in.readLine().trim();
-      esql.executeUpdate("DELETE FROM " + table + " WHERE " + column + " = " + "'" + key + "'" + ";");
-      System.out.println("Deleted!");
-      }catch(Exception e) {
-         System.err.println (e.getMessage ());
+      if (key.isEmpty()) {
+         System.out.println("Error, input cannot be empty!");
+         return;
       }
+
+
+      String sql = "DELETE FROM " + table + " WHERE " + column + " = ?";
+      try (PreparedStatement ps = esql.getConnection().prepareStatement(sql)) {
+         if (numeric) ps.setLong(1, Long.parseLong(key));
+         else         ps.setString(1, key);
+
+         int deleted = ps.executeUpdate();
+         if (deleted == 0) System.out.println("No record found with that " + prompt + ".");
+         else              System.out.println("Deleted!");
+      }
+
+    } catch (NumberFormatException e) {
+        System.err.println("That ID must be a number.");
+    } catch (SQLException e) {
+        if ("23503".equals(e.getSQLState()))
+            System.err.println("Cannot delete: other records still reference this one. Remove those first.");
+        else
+            handleSQLException(e, "delete the record");
+    } catch (Exception e) {
+        System.err.println("Unexpected error: " + e.getMessage());
+    }
    }   
    
 
@@ -434,6 +460,7 @@ public class EmbeddedSQL {
          " 4. Board Member\n 5. Mentor\n 6. Mentee\n" +
          " 7. Donor\n 8. Project Team");
       String table, column, prompt;
+      boolean numeric = true;
       switch (readChoice()){
          case 1: table = "Member";         column = "sid";       prompt = "SID"; break;
          case 2: table = "FacultyAdvisor"; column = "pid";       prompt = "PID"; break;
@@ -441,25 +468,47 @@ public class EmbeddedSQL {
          case 4: table = "boardMember";    column = "SID";       prompt = "SID"; break;
          case 5: table = "Mentor";         column = "SID";       prompt = "SID"; break;
          case 6: table = "Mentee";         column = "SID";       prompt = "SID"; break;
-         case 7: table = "Donor";          column = "email";     prompt = "email"; break;
+         case 7: table = "Donor";          column = "email";     prompt = "email";     numeric = false; break;
          case 8: table = "ProjectTeam";    column = "projID";    prompt = "project ID"; break;
          default: System.out.println("Unrecognized choice!"); return;
       }
 
       System.out.print("What is their " + prompt + "? ");
       String key = in.readLine().trim();
-      int rowCount = esql.executeQuery("SELECT * FROM " + table + " WHERE " + column + " = " + "'" + key + "'" + ";");
-      if (rowCount == 0){
-         System.out.println("Found nothing!");
+
+      if (key.isEmpty()) {
+         System.out.println("Error, input cannot be empty!");
+         return;
       }
-      else{
-         System.out.println("Found em! total rows: " + rowCount);
+
+      String sql = "SELECT * FROM " + table + " WHERE " + column + " = ?";
+      try (PreparedStatement ps = esql.getConnection().prepareStatement(sql)) {
+         if (numeric) ps.setLong(1, Long.parseLong(key));
+         else         ps.setString(1, key);
+
+         try (ResultSet rs = ps.executeQuery()) {
+            ResultSetMetaData md = rs.getMetaData();
+            int cols = md.getColumnCount();
+            int rows = 0;
+            while (rs.next()) {
+                  if (rows == 0) {
+                     for (int i = 1; i <= cols; i++) System.out.print(md.getColumnName(i) + "\t");
+                     System.out.println();
+                  }
+                  for (int i = 1; i <= cols; i++) System.out.print(rs.getString(i) + "\t");
+                  System.out.println();
+                  rows++;
+            }
+            System.out.println(rows == 0 ? "Found nothing!" : "Found em! total rows: " + rows);
+         }
       }
-      
-      }catch(Exception e) {
-         System.err.println (e.getMessage ());
+      }catch (NumberFormatException e) {
+         System.err.println("That ID must be a number.");
+      }catch (SQLException e) {
+         handleSQLException(e, "search for the record");
+      }catch (Exception e) {
+         System.err.println("Unexpected error: " + e.getMessage());
       }
-      
    
    }
 
@@ -510,15 +559,130 @@ public class EmbeddedSQL {
       }
    }
 
+     public static void CreateProjectTeam(EmbeddedSQL esql){
+      try{
+      System.out.println("Congrats on starting a new project, please enter the following information!");
+
+      System.out.print("What is the project ID?");
+      long projID= Long.parseLong(in.readLine().trim());
+      System.out.print("What is the project Name?");
+      String projName = in.readLine().trim();
+      System.out.print("What is the required faculty advisor's PID? ");
+      Long ProfAdvisorID = Long.parseLong(in.readLine().trim());
+      System.out.print("(Optional) What is the industry advisors email? ");
+      String industryAdvisorEmail = in.readLine().trim();
+      String query = "INSERT INTO ProjectTeam (projID, projName, ProfAdvisorID, industryAdvisorEmail) VALUES (?, ?, ?, ?);";
+      
+      PreparedStatement sqlcode = esql._connection.prepareStatement(query); 
+
+      sqlcode.setLong(1,projID); 
+      sqlcode.setString(2,projName); 
+      sqlcode.setLong(3, ProfAdvisorID);
+
+      if (industryAdvisorEmail.isEmpty()) {
+         sqlcode.setNull(4, Types.CHAR);
+      } else {
+         sqlcode.setString(4, industryAdvisorEmail);
+      }
+
+
+      int rowCount = sqlcode.executeUpdate(); 
+      System.out.println("Project created!");
+      sqlcode.close();
+
+      }catch(Exception e) {
+         System.err.println ("Error with creating project" + e.getMessage());
+      }
+   }
+
+
+public static void InsertAdvisor(EmbeddedSQL esql){ 
+      try{
+      System.out.println("Do you wish to add a Faculty Advisor (1) or an Industry Advisor (2)?");
+      int input = readChoice();
+
+      if (input == 1){
+         System.out.print("What is their PID? ");
+         long pid = Long.parseLong(in.readLine().trim());
+         System.out.print("What is their email? ");
+         String email = in.readLine().trim();
+         System.out.print("What is their name? ");
+         String name = in.readLine().trim();
+         System.out.print("What is their department? ");
+         String department = in.readLine().trim();
+         System.out.print("What is their phone number? ");
+         String phoneNumber = in.readLine().trim().replaceAll("[^0-9]", "");
+
+         String query = "INSERT INTO FacultyAdvisor (pid, email, name, department, phoneNumber) VALUES (?, ?, ?, ?, ?);";
+      
+         PreparedStatement sqlcode = esql._connection.prepareStatement(query); 
+
+         sqlcode.setLong(1, pid);
+         sqlcode.setString(2,email); 
+         sqlcode.setString(3, name);
+         sqlcode.setString(4, department);
+         if (phoneNumber.isEmpty()) {
+            sqlcode.setNull(5, Types.NUMERIC);
+         } else {
+            sqlcode.setLong(5, Long.parseLong(phoneNumber));
+         }
+         
+         int rowCount = sqlcode.executeUpdate(); 
+         System.out.println("Added faculty advisor!");
+
+         sqlcode.close();
+      }
+      else if (input == 2){
+         System.out.print("What is their email? ");
+         String email = in.readLine().trim();
+         System.out.print("What is their name? ");
+         String name = in.readLine().trim();
+         System.out.print("What is their company name? ");
+         String companyName = in.readLine().trim();
+         System.out.print("What is their position title? ");
+         String positionTitle = in.readLine().trim();
+         System.out.print("What is their phone number? ");
+         String phoneNumber = in.readLine().trim().replaceAll("[^0-9]", "");
+
+         String query = "INSERT INTO industryAdvisor (email, name, companyName, positionTitle, phoneNumber) VALUES (?, ?, ?, ?, ?);";
+      
+         PreparedStatement sqlcode = esql._connection.prepareStatement(query); 
+
+   
+         sqlcode.setString(1,email); 
+         sqlcode.setString(2, name);
+         sqlcode.setString(3, companyName);
+         sqlcode.setString(4, positionTitle);
+         if (phoneNumber.isEmpty()) {
+            sqlcode.setNull(5, Types.NUMERIC);
+         } else {
+            sqlcode.setLong(5, Long.parseLong(phoneNumber));
+         }
+
+         int rowCount = sqlcode.executeUpdate(); 
+         System.out.println("Added industry advisor!");
+         sqlcode.close();
+      }
+      else{
+         System.out.println("Invalid advisor choice.");
+         return;
+      }
+
+
+      }catch(Exception e) {
+         System.err.println ("Error with inserting advisor" + e.getMessage());
+      }
+   }
+
 //used claude for help implementing prepared statements + w/ help checking 
 //current year and updating alum status
    public static void UpdateMemberInfo(EmbeddedSQL esql){
       try {
          System.out.println("Please provide the SID of the member you wish to update.");
-         String sid = in.readLine().trim();
+         long sid = Long.parseLong(in.readLine().trim());
          String checkSql = "SELECT 1 FROM Member WHERE SID = ?";
          try (PreparedStatement check = esql.getConnection().prepareStatement(checkSql)) {
-            check.setString(1, sid);
+            check.setLong(1, sid);  
             try (ResultSet rs = check.executeQuery()) {
                   if (!rs.next()) {
                      System.out.println("I am sorry, this member does not exist!");
@@ -527,7 +691,7 @@ public class EmbeddedSQL {
             }
          }
    
-         System.out.println("Please select which variable you wish to update.");
+         System.out.println("Please select which variable you wish to update. \n 1: Name, \n 2: Graduation Year, \n 3: Major, \n 4: Minor");
          String column;
          String prompt;
          boolean isInt = false;
@@ -550,19 +714,19 @@ public class EmbeddedSQL {
             } else {
                 update.setString(1, newValue);
             }
-            update.setString(2, sid);  
+            update.setLong(2, sid);
 
             int rowsUpdated = update.executeUpdate();
             System.out.println(rowsUpdated + " row(s) updated.");
         }
 
-        // 3. If the member has graduated, add them to Alumni
+        //if graduated, add to alumni
         int gradYear = 0;
         String major = null, minor = null, name = null;
 
         String selectSql = "SELECT name, graduationYear, major, minor FROM Member WHERE SID = ?";
         try (PreparedStatement sel = esql.getConnection().prepareStatement(selectSql)) {
-            sel.setString(1, sid);   // setInt if SID is an INTEGER column
+            sel.setLong(1, sid);
             try (ResultSet rs = sel.executeQuery()) {
                 if (rs.next()) {
                     name = rs.getString("name");
@@ -575,15 +739,17 @@ public class EmbeddedSQL {
 
         int currentYear = java.time.Year.now().getValue();
 
-        if (gradYear > 0 && gradYear < currentYear) {
-            String insertSql = "INSERT INTO Alumni (SID, name, graduationYear, major, minor) VALUES (?, ?, ?, ?, ?)";
-            try (PreparedStatement ins = esql.getConnection().prepareStatement(insertSql)) {
-                ins.setString(1, sid);
-                ins.setString(2, name);
-                ins.setInt(3, gradYear);
-                ins.setString(4, major);
-                ins.setString(5, minor);
-                ins.executeUpdate();
+        String insertSql =
+            "INSERT INTO Alumni (formerSID, name, graduationYear, email) " +
+            "SELECT sid, name, graduationYear, email FROM Member " +
+            "WHERE sid = ? AND graduationYear < ? " +
+            "AND NOT EXISTS (SELECT 1 FROM Alumni WHERE formerSID = ?)";
+
+        try (PreparedStatement ins = esql.getConnection().prepareStatement(insertSql)) {
+            ins.setLong(1, sid);
+            ins.setInt(2, currentYear);
+            ins.setLong(3, sid);
+            if (ins.executeUpdate() > 0) {
                 System.out.println("Member has graduated, so they were added to Alumni.");
             }
         }
@@ -595,6 +761,15 @@ public class EmbeddedSQL {
    }
 }
 
+//used claude for designing helper function for sql exceptions
+public static void handleSQLException(SQLException e, String action) {
+    String state = e.getSQLState();
+    if ("23505".equals(state))      System.err.println("Could not " + action + ": a record with that unique value already exists.");
+    else if ("23503".equals(state)) System.err.println("Could not " + action + ": it refers to a record that doesn't exist, or other records still depend on it.");
+    else if ("23502".equals(state)) System.err.println("Could not " + action + ": a required field was empty.");
+    else if ("23514".equals(state)) System.err.println("Could not " + action + ": a value is outside the allowed range.");
+    else                            System.err.println("Database error while trying to " + action + ": " + e.getMessage());
+}
 }
 
 
