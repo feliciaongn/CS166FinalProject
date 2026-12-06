@@ -414,6 +414,7 @@ public class EmbeddedSQL {
          " 4. Board Member\n 5. Mentor\n 6. Mentee\n" +
          " 7. Donor\n 8. Project Team");
       String table, column, prompt;
+      boolean numeric = true;
       switch (readChoice()){
          case 1: table = "Member";         column = "sid";       prompt = "SID"; break;
          case 2: table = "FacultyAdvisor"; column = "pid";       prompt = "PID"; break;
@@ -421,18 +422,39 @@ public class EmbeddedSQL {
          case 4: table = "boardMember";    column = "SID";       prompt = "SID"; break;
          case 5: table = "Mentor";         column = "SID";       prompt = "SID"; break;
          case 6: table = "Mentee";         column = "SID";       prompt = "SID"; break;
-         case 7: table = "Donor";          column = "email";     prompt = "email"; break;
+         case 7: table = "Donor";          column = "email";     prompt = "email"; numeric = false; break;
          case 8: table = "ProjectTeam";    column = "projID";    prompt = "project ID"; break;
          default: System.out.println("Unrecognized choice!"); return;
       }
 
       System.out.print("What is their " + prompt + "? ");
       String key = in.readLine().trim();
-      esql.executeUpdate("DELETE FROM " + table + " WHERE " + column + " = " + "'" + key + "'" + ";");
-      System.out.println("Deleted!");
-      }catch(Exception e) {
-         System.err.println (e.getMessage ());
+      if (key.isEmpty()) {
+         System.out.println("Error, input cannot be empty!");
+         return;
       }
+
+
+      String sql = "DELETE FROM " + table + " WHERE " + column + " = ?";
+      try (PreparedStatement ps = esql.getConnection().prepareStatement(sql)) {
+         if (numeric) ps.setLong(1, Long.parseLong(key));
+         else         ps.setString(1, key);
+
+         int deleted = ps.executeUpdate();
+         if (deleted == 0) System.out.println("No record found with that " + prompt + ".");
+         else              System.out.println("Deleted!");
+      }
+
+    } catch (NumberFormatException e) {
+        System.err.println("That ID must be a number.");
+    } catch (SQLException e) {
+        if ("23503".equals(e.getSQLState()))
+            System.err.println("Cannot delete: other records still reference this one. Remove those first.");
+        else
+            handleSQLException(e, "delete the record");
+    } catch (Exception e) {
+        System.err.println("Unexpected error: " + e.getMessage());
+    }
    }   
    
 
@@ -444,6 +466,7 @@ public class EmbeddedSQL {
          " 4. Board Member\n 5. Mentor\n 6. Mentee\n" +
          " 7. Donor\n 8. Project Team");
       String table, column, prompt;
+      boolean numeric = true;
       switch (readChoice()){
          case 1: table = "Member";         column = "sid";       prompt = "SID"; break;
          case 2: table = "FacultyAdvisor"; column = "pid";       prompt = "PID"; break;
@@ -451,28 +474,50 @@ public class EmbeddedSQL {
          case 4: table = "boardMember";    column = "SID";       prompt = "SID"; break;
          case 5: table = "Mentor";         column = "SID";       prompt = "SID"; break;
          case 6: table = "Mentee";         column = "SID";       prompt = "SID"; break;
-         case 7: table = "Donor";          column = "email";     prompt = "email"; break;
+         case 7: table = "Donor";          column = "email";     prompt = "email";     numeric = false; break;
          case 8: table = "ProjectTeam";    column = "projID";    prompt = "project ID"; break;
          default: System.out.println("Unrecognized choice!"); return;
       }
 
       System.out.print("What is their " + prompt + "? ");
       String key = in.readLine().trim();
-      int rowCount = esql.executeQuery("SELECT * FROM " + table + " WHERE " + column + " = " + "'" + key + "'" + ";");
-      if (rowCount == 0){
-         System.out.println("Found nothing!");
+
+      if (key.isEmpty()) {
+         System.out.println("Error, input cannot be empty!");
+         return;
       }
-      else{
-         System.out.println("Found em! total rows: " + rowCount);
+
+      String sql = "SELECT * FROM " + table + " WHERE " + column + " = ?";
+      try (PreparedStatement ps = esql.getConnection().prepareStatement(sql)) {
+         if (numeric) ps.setLong(1, Long.parseLong(key));
+         else         ps.setString(1, key);
+
+         try (ResultSet rs = ps.executeQuery()) {
+            ResultSetMetaData md = rs.getMetaData();
+            int cols = md.getColumnCount();
+            int rows = 0;
+            while (rs.next()) {
+                  if (rows == 0) {
+                     for (int i = 1; i <= cols; i++) System.out.print(md.getColumnName(i) + "\t");
+                     System.out.println();
+                  }
+                  for (int i = 1; i <= cols; i++) System.out.print(rs.getString(i) + "\t");
+                  System.out.println();
+                  rows++;
+            }
+            System.out.println(rows == 0 ? "Found nothing!" : "Found em! total rows: " + rows);
+         }
       }
-      
-      }catch(Exception e) {
-         System.err.println (e.getMessage ());
+      }catch (NumberFormatException e) {
+         System.err.println("That ID must be a number.");
+      }catch (SQLException e) {
+         handleSQLException(e, "search for the record");
+      }catch (Exception e) {
+         System.err.println("Unexpected error: " + e.getMessage());
       }
-      
    
    }
-
+   
    public static void InsertMember(EmbeddedSQL esql){
       try{
       System.out.println("Give me their SID, email, name, graduation year, major, minor, and join date?");
@@ -721,6 +766,15 @@ public static void InsertAdvisor(EmbeddedSQL esql){
    }
 }
 
+//used claude for designing helper function for sql exceptions
+public static void handleSQLException(SQLException e, String action) {
+    String state = e.getSQLState();
+    if ("23505".equals(state))      System.err.println("Could not " + action + ": a record with that unique value already exists.");
+    else if ("23503".equals(state)) System.err.println("Could not " + action + ": it refers to a record that doesn't exist, or other records still depend on it.");
+    else if ("23502".equals(state)) System.err.println("Could not " + action + ": a required field was empty.");
+    else if ("23514".equals(state)) System.err.println("Could not " + action + ": a value is outside the allowed range.");
+    else                            System.err.println("Database error while trying to " + action + ": " + e.getMessage());
+}
 }
 
 
