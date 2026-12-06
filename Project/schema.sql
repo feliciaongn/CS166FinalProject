@@ -96,3 +96,8 @@ CREATE TABLE Mentee(
     CHECK (SID <> mentorSID) 
 );
 
+-- Benefits query 3 because it uses mentor year to see who exactly mentored in 2020 and indexes can help speed this process up 
+CREATE INDEX mentYear ON Mentor(mentorYear); 
+
+-- Benefits query 4 because it tries to see what alumnis donated more than 1k and indexes help make that process faster 
+CREATE INDEX donated on Donor(amountDonated);

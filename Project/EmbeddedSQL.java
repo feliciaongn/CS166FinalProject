@@ -176,8 +176,8 @@ public class EmbeddedSQL {
             // These are sample SQL statements
             System.out.println("MAIN MENU");
             System.out.println("---------");
-            System.out.println("1. Selection of queries we offer.");
-            System.out.println("2. Insert Member");
+            System.out.println("1. Queries");
+            System.out.println("2. Insert");
             System.out.println("3. Delete");
             System.out.println("4. Update Member Information");
             System.out.println("5. Search");
@@ -298,7 +298,7 @@ public class EmbeddedSQL {
 
    public static void Query1(EmbeddedSQL esql){
       try{
-         String query = "EXPLAIN ANALYZE SELECT ment.sid FROM Mentee ment, Member memb WHERE ment.SID = memb.SID AND memb.graduationYear > 2026 AND ment.menteeYear < 2026;";
+         String query = "SELECT ment.sid FROM Mentee ment, Member memb WHERE ment.SID = memb.SID AND memb.graduationYear > 2026 AND ment.menteeYear < 2026;";
 
          int rowCount = esql.executeQuery(query);
          System.out.println ("total row(s): " + rowCount);
@@ -320,7 +320,7 @@ public class EmbeddedSQL {
 
    public static void Query3(EmbeddedSQL esql){
       try{
-         String query = "SELECT a.email FROM Alumni a WHERE a.companyName IS NOT NULL AND a.positionTitle IS NOT NULL;";
+         String query = "EXPLAIN ANALYZE SELECT m.sid FROM Mentor m WHERE m.mentorYear = 2020;";
          int rowCount = esql.executeQuery(query);
          System.out.println ("total row(s): " + rowCount);
       }catch(Exception e){
@@ -331,7 +331,7 @@ public class EmbeddedSQL {
    
    public static void Query4(EmbeddedSQL esql){
       try{
-         String query = "SELECT d.email FROM Donor d WHERE d.amountDonated > 1000;";
+         String query = " EXPLAIN ANALYZE SELECT d.email FROM Donor d WHERE d.amountDonated > 1000;";
          int rowCount = esql.executeQuery(query);
          System.out.println ("total row(s): " + rowCount);
       }catch(Exception e){
@@ -342,9 +342,6 @@ public class EmbeddedSQL {
    public static void Query5(EmbeddedSQL esql){
       try{
          String query = "SELECT bm.sid FROM boardMember bm, Mentor m WHERE m.sid = bm.sid;";
-         System.out.print("\tEnter cost: $");
-         String input = in.readLine();
-         query += input;
 
          int rowCount = esql.executeQuery(query);
          System.out.println ("total row(s): " + rowCount);
@@ -355,10 +352,7 @@ public class EmbeddedSQL {
 
    public static void Query6(EmbeddedSQL esql){
       try{
-         String query = "EXPLAIN ANALYZE SELECT bm.sid FROM boardMember bm, Member m WHERE bm.sid = m.sid AND m.joinDate < '01-01-2024';";
-         System.out.print("\tEnter cost: $");
-         String input = in.readLine();
-         query += input;
+         String query = "SELECT bm.sid FROM boardMember bm, Member m WHERE bm.sid = m.sid AND m.joinDate < '01-01-2024';";
 
          int rowCount = esql.executeQuery(query);
          System.out.println ("total row(s): " + rowCount);
@@ -517,7 +511,8 @@ public class EmbeddedSQL {
       }
    
    }
-   
+
+// searched how to do prepared statements
    public static void InsertMember(EmbeddedSQL esql){
       try{
       System.out.println("Give me their SID, email, name, graduation year, major, minor, and join date?");
