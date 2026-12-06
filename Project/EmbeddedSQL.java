@@ -200,9 +200,8 @@ public class EmbeddedSQL {
                case 7: Query7(esql); break; 
                case 8: Query8(esql); break; 
                case 9: Query9(esql); break; 
-               case 10: Query10(esql); break; 
-               case 11: Query11(esql); break; 
-               case 12: Delete(esql); break;
+               case 10: Query10(esql); break;  
+               case 11: Delete(esql); break;
                case 12: Update(esql); break; 
                case 14: Search(esql); break;
                case 15: keepon = false; break;
@@ -269,7 +268,7 @@ public class EmbeddedSQL {
    */
    public static void Query1(EmbeddedSQL esql){
       try{
-         String query = "SELECT ment.sid FROM Mentee ment, Member memb WHERE ment.SID = memb.SID AND memb.graduationYear > 2026 AND ment.menteeYear < 2026;";
+         String query = "EXPLAIN ANALYZE SELECT ment.sid FROM Mentee ment, Member memb WHERE ment.SID = memb.SID AND memb.graduationYear > 2026 AND ment.menteeYear < 2026;";
 
          int rowCount = esql.executeQuery(query);
          System.out.println ("total row(s): " + rowCount);
@@ -277,10 +276,10 @@ public class EmbeddedSQL {
          System.err.println (e.getMessage());
       }
    }//end Query1
-/*
+
    public static void Query2(EmbeddedSQL esql){
       try{
-         String query = "SELECT name, email, amountDonated FROM Donor ORDER BY amountDonated DESC LIMIT 1;";
+         String query = "SELECT a.email FROM Alumni a WHERE a.companyName IS NOT NULL AND a.positionTitle IS NOT NULL; ";
 
          int rowCount = esql.executeQuery(query);
          System.out.println ("total row(s): " + rowCount);
@@ -291,7 +290,7 @@ public class EmbeddedSQL {
 
    public static void Query3(EmbeddedSQL esql){
       try{
-         String query = "SELECT s.sname, COUNT(c.pid) as itemCount FROM suppliers s JOIN catalog c ON c.sid = s.sid JOIN parts p ON p.pid = c.pid WHERE s.sid NOT IN ( SELECT c2.sid FROM catalog c2 JOIN parts p2 on p2.pid = c2.pid WHERE p2.color != 'Green') GROUP BY s.sid;";
+         String query = "SELECT a.email FROM Alumni a WHERE a.companyName IS NOT NULL AND a.positionTitle IS NOT NULL;";
          int rowCount = esql.executeQuery(query);
          System.out.println ("total row(s): " + rowCount);
       }catch(Exception e){
@@ -299,10 +298,10 @@ public class EmbeddedSQL {
       }
    }//end Query3
    
-   SELECT d.name, d.amountDonated, a.SID, a.graduationYear FROM Donor d JOIN Alumni a ON a.SID = d.alumniSID GROUP BY a.graduationYear HAVING a.graduationYear < 2020;
+   
    public static void Query4(EmbeddedSQL esql){
       try{
-         String query = "SELECT s.sname, MAX(c.cost) as maxPrice FROM suppliers s JOIN catalog c on s.sid = c.sid WHERE s.sid IN ( SELECT c2.sid FROM catalog c2 JOIN parts p ON c2.pid = p.pid WHERE p.color = 'Green' INTERSECT SELECT c3.sid FROM catalog c3 JOIN parts p2 ON c3.pid = p2.pid WHERE p2.color = 'Red') GROUP BY s.sid;";
+         String query = "SELECT d.email FROM Donor d WHERE d.amountDonated > 1000;";
          int rowCount = esql.executeQuery(query);
          System.out.println ("total row(s): " + rowCount);
       }catch(Exception e){
@@ -312,7 +311,7 @@ public class EmbeddedSQL {
 
    public static void Query5(EmbeddedSQL esql){
       try{
-         String query = "SELECT DISTINCT(p.pname) FROM parts p JOIN catalog c ON p.pid = c.pid WHERE c.cost <";
+         String query = "SELECT bm.sid FROM boardMember bm, Mentor m WHERE m.sid = bm.sid;";
          System.out.print("\tEnter cost: $");
          String input = in.readLine();
          query += input;
@@ -323,7 +322,61 @@ public class EmbeddedSQL {
          System.err.println (e.getMessage());
       }//end Query5
    }
-   */
+
+   public static void Query6(EmbeddedSQL esql){
+      try{
+         String query = "EXPLAIN ANALYZE SELECT bm.sid FROM boardMember bm, Member m WHERE bm.sid = m.sid AND m.joinDate < '01-01-2024';";
+         System.out.print("\tEnter cost: $");
+         String input = in.readLine();
+         query += input;
+
+         int rowCount = esql.executeQuery(query);
+         System.out.println ("total row(s): " + rowCount);
+      }catch(Exception e){
+         System.err.println (e.getMessage());
+      }//end Query5
+   }
+
+   public static void Query7(EmbeddedSQL esql){
+      try{
+         String query = "SELECT d.email FROM Donor d ORDER BY d.amountDonated DESC;";
+         int rowCount = esql.executeQuery(query);
+         System.out.println ("total row(s): " + rowCount);
+      }catch(Exception e){
+         System.err.println (e.getMessage());
+      }
+   }
+
+   public static void Query8(EmbeddedSQL esql){
+      try{
+         String query = "SELECT m.mentorSID FROM Mentee m GROUP BY m.mentorSID HAVING COUNT(m.sid) > 3 AND MIN(m.menteeYear) = 2022 AND MAX(m.menteeYear) = 2022;";
+         int rowCount = esql.executeQuery(query);
+         System.out.println ("total row(s): " + rowCount);
+      }catch(Exception e){
+         System.err.println (e.getMessage());
+      }
+   }
+
+   public static void Query9(EmbeddedSQL esql){
+      try{
+         String query = "SELECT SUM(amountDonated) FROM Donor; ";
+         int rowCount = esql.executeQuery(query);
+         System.out.println ("total row(s): " + rowCount);
+      }catch(Exception e){
+         System.err.println (e.getMessage());
+      }
+   }
+
+   public static void Query10(EmbeddedSQL esql){
+      try{
+         String query = "SELECT DISTINCT sl.studentID FROM StudentLeads sl WHERE sl.studentID NOT IN (SELECT bm.sid FROM boardMember bm );";
+         int rowCount = esql.executeQuery(query);
+         System.out.println ("total row(s): " + rowCount);
+      }catch(Exception e){
+         System.err.println (e.getMessage());
+      }
+   }
+   
    public static void Delete(EmbeddedSQL esql){
       try{
       System.out.println("Choose a table to delete from:\n" +
