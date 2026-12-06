@@ -24,7 +24,7 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
-
+import java.sql.PreparedStatement;
 /**
  * This class defines a simple embedded SQL utility class that is designed to
  * work with PostgreSQL JDBC drivers.
@@ -49,6 +49,9 @@ public class EmbeddedSQL {
     * @param password the user login password
     * @throws java.sql.SQLException when failed to make a connection.
     */
+   public Connection getConnection() {
+    return this._connection;
+   }
    public EmbeddedSQL (String dbname, String dbport, String user, String passwd) throws SQLException {
 
       System.out.print("Connecting to database...");
@@ -291,7 +294,7 @@ public class EmbeddedSQL {
 
    public static void Query1(EmbeddedSQL esql){
       try{
-         String query = "EXPLAIN ANALYZE SELECT ment.sid FROM Mentee ment, Member memb WHERE ment.SID = memb.SID AND memb.graduationYear > 2026 AND ment.menteeYear < 2026;";
+         String query = "SELECT ment.sid FROM Mentee ment, Member memb WHERE ment.SID = memb.SID AND memb.graduationYear > 2026 AND ment.menteeYear < 2026;";
 
          int rowCount = esql.executeQuery(query);
          System.out.println ("total row(s): " + rowCount);
@@ -313,7 +316,7 @@ public class EmbeddedSQL {
 
    public static void Query3(EmbeddedSQL esql){
       try{
-         String query = "SELECT a.email FROM Alumni a WHERE a.companyName IS NOT NULL AND a.positionTitle IS NOT NULL;";
+         String query = "EXPLAIN ANALYZE SELECT m.sid FROM Mentor m WHERE m.mentorYear = 2020;";
          int rowCount = esql.executeQuery(query);
          System.out.println ("total row(s): " + rowCount);
       }catch(Exception e){
@@ -324,7 +327,7 @@ public class EmbeddedSQL {
    
    public static void Query4(EmbeddedSQL esql){
       try{
-         String query = "SELECT d.email FROM Donor d WHERE d.amountDonated > 1000;";
+         String query = " EXPLAIN ANALYZE SELECT d.email FROM Donor d WHERE d.amountDonated > 1000;";
          int rowCount = esql.executeQuery(query);
          System.out.println ("total row(s): " + rowCount);
       }catch(Exception e){
@@ -345,8 +348,7 @@ public class EmbeddedSQL {
 
    public static void Query6(EmbeddedSQL esql){
       try{
-         String query = "EXPLAIN ANALYZE SELECT bm.sid FROM boardMember bm, Member m WHERE bm.sid = m.sid AND m.joinDate < '01-01-2024';";
-         String input = in.readLine();
+         String query = "SELECT bm.sid FROM boardMember bm, Member m WHERE bm.sid = m.sid AND m.joinDate < '01-01-2024';";
 
          int rowCount = esql.executeQuery(query);
          System.out.println ("total row(s): " + rowCount);
@@ -461,6 +463,7 @@ public class EmbeddedSQL {
    
    }
 
+// searched how to do prepared statements
    public static void InsertMember(EmbeddedSQL esql){
       try{
       System.out.println("Give me their SID, email, name, graduation year, major, minor, and join date?");
@@ -507,7 +510,92 @@ public class EmbeddedSQL {
       }
    }
 
+//used claude for help implementing prepared statements + w/ help checking 
+//current year and updating alum status
+   public static void UpdateMemberInfo(EmbeddedSQL esql){
+      try {
+         System.out.println("Please provide the SID of the member you wish to update.");
+         String sid = in.readLine().trim();
+         String checkSql = "SELECT 1 FROM Member WHERE SID = ?";
+         try (PreparedStatement check = esql.getConnection().prepareStatement(checkSql)) {
+            check.setString(1, sid);
+            try (ResultSet rs = check.executeQuery()) {
+                  if (!rs.next()) {
+                     System.out.println("I am sorry, this member does not exist!");
+                     return;
+                  }
+            }
+         }
    
+         System.out.println("Please select which variable you wish to update.");
+         String column;
+         String prompt;
+         boolean isInt = false;
 
-}//end EmbeddedSQL
+         switch (readChoice()){
+            case 1: column = "name";                 prompt = "Name"; break;
+            case 2: column = "graduationYear";       prompt = "Graduation Year"; isInt = true; break;
+            case 3: column = "major";                prompt = "Major"; break;
+            case 4: column = "minor";                prompt = "Minor"; break;
+            default: System.out.println("Unrecognized choice!"); return;
+         }
+
+        System.out.print("What is their new " + prompt + "? ");
+        String newValue = in.readLine().trim();
+
+        String updateSql = "UPDATE Member SET " + column + " = ? WHERE SID = ?";
+        try (PreparedStatement update = esql.getConnection().prepareStatement(updateSql)) {
+            if (isInt) {
+                update.setInt(1, Integer.parseInt(newValue));
+            } else {
+                update.setString(1, newValue);
+            }
+            update.setString(2, sid);  
+
+            int rowsUpdated = update.executeUpdate();
+            System.out.println(rowsUpdated + " row(s) updated.");
+        }
+
+        // 3. If the member has graduated, add them to Alumni
+        int gradYear = 0;
+        String major = null, minor = null, name = null;
+
+        String selectSql = "SELECT name, graduationYear, major, minor FROM Member WHERE SID = ?";
+        try (PreparedStatement sel = esql.getConnection().prepareStatement(selectSql)) {
+            sel.setString(1, sid);   // setInt if SID is an INTEGER column
+            try (ResultSet rs = sel.executeQuery()) {
+                if (rs.next()) {
+                    name = rs.getString("name");
+                    gradYear = rs.getInt("graduationYear");
+                    major = rs.getString("major");
+                    minor = rs.getString("minor");
+                }
+            }
+        }
+
+        int currentYear = java.time.Year.now().getValue();
+
+        if (gradYear > 0 && gradYear < currentYear) {
+            String insertSql = "INSERT INTO Alumni (SID, name, graduationYear, major, minor) VALUES (?, ?, ?, ?, ?)";
+            try (PreparedStatement ins = esql.getConnection().prepareStatement(insertSql)) {
+                ins.setString(1, sid);
+                ins.setString(2, name);
+                ins.setInt(3, gradYear);
+                ins.setString(4, major);
+                ins.setString(5, minor);
+                ins.executeUpdate();
+                System.out.println("Member has graduated, so they were added to Alumni.");
+            }
+        }
+
+   } catch (NumberFormatException e) {
+        System.err.println("That value must be a number.");
+   } catch (Exception e) {
+        System.err.println(e.getMessage());
+   }
+}
+
+}
+
+
 
