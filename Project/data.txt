@@ -1,0 +1,100 @@
+-- Sample data (synthetic, made from Claude)
+-- Load order follows foreign-key dependencies.
+
+-- Member: 12 students. 1-4 are board/team leaders, 5-8 are now alumni,
+-- 9-12 are general members. Some have no minor (NULL) to test the optional column.
+INSERT INTO Member (sid, email, name, graduationYear, major, minor, joinDate) VALUES
+(100000001, 'ava.chen@univ.edu',      'Ava Chen',      2027, 'Computer Science',      'Mathematics', '2023-09-05'),
+(100000002, 'ben.ortiz@univ.edu',     'Ben Ortiz',     2027, 'Electrical Engineering', NULL,         '2023-09-05'),
+(100000003, 'chloe.nguyen@univ.edu',  'Chloe Nguyen',  2026, 'Computer Science',      'Business',    '2022-09-12'),
+(100000004, 'dan.patel@univ.edu',     'Dan Patel',     2026, 'Mechanical Engineering', NULL,         '2022-09-12'),
+(100000005, 'elena.rossi@univ.edu',   'Elena Rossi',   2024, 'Computer Science',      'Statistics',  '2021-09-08'),
+(100000006, 'farid.khan@univ.edu',    'Farid Khan',    2024, 'Electrical Engineering', NULL,         '2021-09-08'),
+(100000007, 'grace.lee@univ.edu',     'Grace Lee',     2023, 'Business',              'Economics',   '2020-09-10'),
+(100000008, 'hector.diaz@univ.edu',   'Hector Diaz',   2022, 'Computer Science',      NULL,          '2019-09-09'),
+(100000009, 'isla.murphy@univ.edu',   'Isla Murphy',   2028, 'Biology',               'Chemistry',   '2024-01-22'),
+(100000010, 'jack.wong@univ.edu',     'Jack Wong',     2028, 'Computer Science',      NULL,          '2024-01-22'),
+(100000011, 'kira.sato@univ.edu',     'Kira Sato',     2026, 'Physics',               'Mathematics', '2022-09-12'),
+(100000012, 'liam.brooks@univ.edu',   'Liam Brooks',   2029, 'Mechanical Engineering', NULL,         '2024-09-03');
+
+-- FacultyAdvisor: 3 advisors
+INSERT INTO FacultyAdvisor (pid, email, name, department, phoneNumber) VALUES
+(900000001, 'r.alvarez@univ.edu',  'Dr. Rosa Alvarez',  'Computer Science',      6265550101),
+(900000002, 'm.okafor@univ.edu',   'Dr. Michael Okafor','Mechanical Engineering', 6265550102),
+(900000003, 't.lindqvist@univ.edu','Dr. Tara Lindqvist','Electrical Engineering', NULL);
+
+-- industryAdvisor: 3 advisors; sam.reyes advises no team (tests optional side of givesAdvice)
+INSERT INTO industryAdvisor (email, name, companyName, positionTitle, phoneNumber) VALUES
+('nina.park@orbitworks.com',  'Nina Park',  'OrbitWorks',  'Senior Engineer',  6265550201),
+('omar.haddad@voltedge.com',  'Omar Haddad','VoltEdge',    'Engineering Lead', 6265550202),
+('sam.reyes@brightlabs.com',  'Sam Reyes',  'BrightLabs',  'Product Manager',  NULL);
+
+-- ProjectTeam: 4 teams. Team 3 has no industry advisor.
+-- Nina Park advises two teams (1 and 4); Dr. Alvarez advises two teams (1 and 3).
+INSERT INTO ProjectTeam (projID, projName, ProfAdvisorID, industryAdvisorEmail) VALUES
+(1, 'Rover Navigation',  900000001, 'nina.park@orbitworks.com'),
+(2, 'Solar Car',         900000002, 'omar.haddad@voltedge.com'),
+(3, 'Campus Events App', 900000001, NULL),
+(4, 'Drone Swarm',       900000003, 'nina.park@orbitworks.com');
+
+-- StudentLeads (many-to-many): team 1 has two leads, Ava leads two teams.
+INSERT INTO StudentLeads (projectID, studentID) VALUES
+(1, 100000001),
+(1, 100000002),
+(2, 100000004),
+(3, 100000003),
+(3, 100000001),
+(4, 100000010);
+
+-- boardMember: 4 officers, one seat each
+INSERT INTO boardMember (SID, boardPosition) VALUES
+(100000001, 'President'),
+(100000002, 'Vice President'),
+(100000003, 'Treasurer'),
+(100000004, 'Secretary');
+
+-- Alumni: 4 former members. Hector is never a donor.
+INSERT INTO Alumni (formerSID, name, graduationYear, companyName, positionTitle, email, phoneNumber) VALUES
+(100000005, 'Elena Rossi',  2024, 'DataForge',   'Data Scientist',     'elena.rossi@gmail.com',  6265550301),
+(100000006, 'Farid Khan',   2024, 'VoltEdge',    'Hardware Engineer',  'farid.khan@gmail.com',   6265550302),
+(100000007, 'Grace Lee',    2023, 'Summit Bank', 'Financial Analyst',  'grace.lee@gmail.com',    NULL),
+(100000008, 'Hector Diaz',  2022, NULL,          NULL,                 'hector.diaz@gmail.com',  6265550304);
+
+-- Donor: 2 alumni donors + 2 non-alumni donors (alumniSID NULL) -> hasDonated is optional
+INSERT INTO Donor (name, amountDonated, email, phoneNumber, alumniSID) VALUES
+('Farid Khan',            500,  'farid.khan@gmail.com',     6265550302, 100000006),
+('Grace Lee',             1200, 'grace.lee@gmail.com',      NULL,       100000007),
+('Priya Shah',            2500, 'priya.shah@example.org',   6265550401, NULL),
+('Marcus Hill',           250,  'marcus.hill@example.org',  NULL,       NULL);
+
+-- Mentor: 3 mentors (Chloe is also a board member)
+INSERT INTO Mentor (SID, mentorYear) VALUES
+(100000003, 2025),
+(100000004, 2025),
+(100000011, 2025);
+
+-- Mentee: 5 mentees. Chloe and Dan each mentor 2; Kira mentors 1.
+INSERT INTO Mentee (SID, menteeYear, mentorSID) VALUES
+(100000001, 2025, 100000003),
+(100000002, 2025, 100000003),
+(100000010, 2025, 100000004),
+(100000009, 2026, 100000004),
+(100000012, 2026, 100000011);
+
+INSERT INTO Member (sid, email, name, graduationYear, major, minor, joinDate) VALUES
+(100000019, 'sara.lopez@univ.edu',   'Sara Lopez',   2027, 'Computer Science', NULL, '2023-09-05'),
+(100000020, 'tom.reed@univ.edu',     'Tom Reed',     2028, 'Physics',          NULL, '2023-09-05'),
+(100000021, 'uma.shah@univ.edu',     'Uma Shah',     2026, 'Biology',          NULL, '2022-09-12'),
+(100000022, 'vic.hale@univ.edu',     'Vic Hale',     2025, 'Business',         NULL, '2021-09-08'),
+(100000023, 'wendy.fox@univ.edu',    'Wendy Fox',    2028, 'Mechanical Engineering', NULL, '2024-09-03'),
+(100000024, 'yara.cole@univ.edu',    'Yara Cole',    2026, 'Computer Science', NULL, '2022-09-12');
+
+INSERT INTO Mentor (SID, mentorYear) VALUES
+(100000024, 2026);
+
+INSERT INTO Mentee (SID, menteeYear, mentorSID) VALUES
+(100000019, 2025, 100000024),
+(100000020, 2024, 100000024),
+(100000021, 2025, 100000024),
+(100000022, 2025, 100000024),
+(100000023, 2026, 100000024);
