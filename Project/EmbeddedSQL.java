@@ -173,7 +173,7 @@ public class EmbeddedSQL {
             // These are sample SQL statements
             System.out.println("MAIN MENU");
             System.out.println("---------");
-            System.out.println("1. Selection of queries we offer.");
+            System.out.println("1. Queries");
             System.out.println("2. Insert");
             System.out.println("3. Delete");
             System.out.println("4. Update");
@@ -188,7 +188,7 @@ public class EmbeddedSQL {
                case 1: QueryMenu(esql); break;   
                case 2: InsertMember(esql); break;
                case 3: Delete(esql); break; 
-               case 4: Update(esql); break; 
+               case 4: UpdateMemberInfo(esql); break; 
                case 5: Search(esql); break;
                case 6: keepon = false; break;
                default : System.out.println("Unrecognized choice!"); break;
@@ -335,9 +335,6 @@ public class EmbeddedSQL {
    public static void Query5(EmbeddedSQL esql){
       try{
          String query = "SELECT bm.sid FROM boardMember bm, Mentor m WHERE m.sid = bm.sid;";
-         System.out.print("\tEnter cost: $");
-         String input = in.readLine();
-         query += input;
 
          int rowCount = esql.executeQuery(query);
          System.out.println ("total row(s): " + rowCount);
@@ -349,9 +346,7 @@ public class EmbeddedSQL {
    public static void Query6(EmbeddedSQL esql){
       try{
          String query = "EXPLAIN ANALYZE SELECT bm.sid FROM boardMember bm, Member m WHERE bm.sid = m.sid AND m.joinDate < '01-01-2024';";
-         System.out.print("\tEnter cost: $");
          String input = in.readLine();
-         query += input;
 
          int rowCount = esql.executeQuery(query);
          System.out.println ("total row(s): " + rowCount);
@@ -512,4 +507,7 @@ public class EmbeddedSQL {
       }
    }
 
+   
+
 }//end EmbeddedSQL
+

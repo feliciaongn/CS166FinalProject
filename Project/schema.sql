@@ -96,3 +96,8 @@ CREATE TABLE Mentee(
     CHECK (SID <> mentorSID) 
 );
 
+-- Benefits query 1 because it uses the graduationYear to check if it is greater than 2026 and indexes can help speed up that process 
+CREATE INDEX membGradYear ON Member(graduationYear); 
+
+-- Benefits query 6 because it tries to compare what dates are earlier than 1/1/2024 and indexes help make that process faster 
+CREATE INDEX memberjoinDate on Member(joinDate);
